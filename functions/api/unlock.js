@@ -7,14 +7,24 @@
 // If an expiry is also set in Polar and it is earlier, the earlier date applies.
 //
 // Settings in Cloudflare: Workers & Pages > (the site's project) > Settings > Variables and Secrets
+//   CONTENT_KEY        (Secret, required) the course key that the build printed; never put it in GitHub
+// Optional; when absent, the live values in LIVE below are used (they are public IDs, shown to buyers by Polar):
 //   POLAR_ORG_ID       Polar > Settings > Organization ID
-//   CONTENT_KEY        (Secret) the course key that the build printed; never put it in GitHub
 //   POLAR_BENEFIT_6M   ID of the "License Keys" benefit of the 6-month product
 //   POLAR_BENEFIT_24M  ID of the "License Keys" benefit of the 24-month product
-//                      (both are required; several IDs, e.g. sandbox and live, can be separated by commas)
-//   POLAR_API          optional: https://sandbox-api.polar.sh while testing in the Polar sandbox
+//                      (several IDs, e.g. sandbox and live, can be separated by commas; a blank value, or one ID
+//                      given to both plans, keeps the course closed until it is corrected)
+//   POLAR_API          https://sandbox-api.polar.sh while testing in the Polar sandbox
 
 const POLAR = "https://api.polar.sh";
+// DUT RECOVERY THERAPY on Polar: the organization and the "License Keys" benefits of the two products
+export const LIVE = {
+  POLAR_ORG_ID: "d7ccb4a7-1e0c-4600-8bbd-b2998a2d01d8",
+  POLAR_BENEFIT_6M: "ae60a0d3-745b-4295-9d72-963e52f8a1b1",
+  POLAR_BENEFIT_24M: "db81a097-59bc-4e94-85eb-c64b6e174ec9",
+};
+// a Cloudflare variable wins when it exists (even blank: a blank plan keeps the course closed); otherwise the live value
+const setting = (env, name) => (env[name] === undefined || env[name] === null ? LIVE[name] : env[name]);
 const HEAD = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" };
 const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: HEAD });
 
@@ -38,10 +48,10 @@ function reason(status, body) {
   return null;
 }
 
-// benefit ID -> months of access; null when the two plans are not set up (or one ID is given to both)
+// benefit ID -> months of access; null when a plan is blank (or one ID is given to both)
 export function plans(env) {
   const ids = (v) => String(v || "").split(",").map((s) => s.trim()).filter(Boolean);
-  const six = ids(env.POLAR_BENEFIT_6M), two = ids(env.POLAR_BENEFIT_24M);
+  const six = ids(setting(env, "POLAR_BENEFIT_6M")), two = ids(setting(env, "POLAR_BENEFIT_24M"));
   if (!six.length || !two.length || six.some((id) => two.includes(id))) return null;
   return new Map([...six.map((id) => [id, 6]), ...two.map((id) => [id, 24])]);
 }
@@ -64,7 +74,7 @@ export function period(lk, plan) {
 
 export async function handleUnlock(request, env, f = fetch, now = Date.now()) {
   if (request.method !== "POST") return reply({ error: "method" }, 405);
-  const org = String(env.POLAR_ORG_ID || "").trim(), ck = String(env.CONTENT_KEY || "").trim();
+  const org = String(setting(env, "POLAR_ORG_ID") || "").trim(), ck = String(env.CONTENT_KEY || "").trim();
   if (!org || !ck) return reply({ error: "setup" }, 500);
   let b;
   try { b = await request.json(); } catch { return reply({ error: "invalid" }, 400); }
