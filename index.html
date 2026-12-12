@@ -157,6 +157,18 @@ h1{font-size:clamp(40px,5.6vw,66px);font-weight:800}
 .home .hic{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 2px var(--gold);color:var(--gold)}
 .home .hic svg{width:40px;height:40px}
 .home p{color:#f3e6d6;margin-top:10px;font-size:17px;max-width:36em}
+.course{padding-block:clamp(32px,4.5vw,64px)}
+.course .card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:20px 32px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,3vw,36px);box-shadow:0 20px 50px -30px rgba(14,42,94,.45)}
+.course .hic{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:var(--navy);color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}
+.course .hic svg{width:40px;height:40px}
+.course .role{color:var(--goldink);font-size:13px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:10px}
+.course .role::before{background:var(--goldink)}
+.course h2{font-size:clamp(24px,2.8vw,32px)}
+.course .card p:not(.role){color:var(--muted);margin-top:10px;font-size:17px;max-width:46em}
+.course .btn{padding:10px 16px 10px 22px}
+nav a.to-curs{color:var(--goldink);font-weight:600}
+@media(max-width:980px){.course .card{grid-template-columns:auto minmax(0,1fr)}.course .btn{grid-column:1/-1;justify-self:start}}
+@media(max-width:700px){.course .card{grid-template-columns:minmax(0,1fr)}.course .hic{width:60px;height:60px}.course .hic svg{width:30px;height:30px}.course .btn{justify-self:stretch;justify-content:center}}
 .contact{background:var(--navy);color:#fff;box-shadow:inset 0 3px 0 var(--led)}
 .contact .head p{color:#c9d3e6}
 .cities{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
@@ -272,6 +284,7 @@ body{padding-bottom:70px}
 <nav aria-label="Menu">
 <a href="#servicii"><span lang="ro">Servicii</span><span lang="ru">Услуги</span><span lang="en">Services</span><span lang="uk">Послуги</span><span lang="gag">Hizmetlär</span><span lang="it">Servizi</span><span lang="fr">Services</span></a>
 <a href="#despre"><span lang="ro">Despre Mine</span><span lang="ru">Обо мне</span><span lang="en">About</span><span lang="uk">Про мене</span><span lang="gag">Benim için</span><span lang="it">Chi Sono</span><span lang="fr">À Propos</span></a>
+<a class="to-curs" lang="ro" href="/curs/#ro">Curs Online</a><a class="to-curs" lang="ru" href="/curs/#ru">Онлайн-курс</a><a class="to-curs" lang="en" href="/curs/#en">Online Course</a><a class="to-curs" lang="uk" href="/curs/#uk">Онлайн-курс</a><a class="to-curs" lang="gag" href="/curs/#ru">Online Kurs</a><a class="to-curs" lang="it" href="/curs/#it">Corso Online</a><a class="to-curs" lang="fr" href="/curs/#en">Cours en Ligne</a>
 <a href="#contact"><span lang="ro">Contact</span><span lang="ru">Контакты</span><span lang="en">Contact</span><span lang="uk">Контакти</span><span lang="gag">Kontakt</span><span lang="it">Contatti</span><span lang="fr">Contact</span></a>
 </nav>
 <div class="lang" role="group" aria-label="Limba / Language / Язык / Мова / Dil / Lingua / Langue">
@@ -311,6 +324,32 @@ body{padding-bottom:70px}
 <li><span class="ci"><svg class="i"><use href="#house"/></svg></span><span><b><span lang="ro">Vizite la domiciliu</span><span lang="ru">Выезд на дом</span><span lang="en">Home Visits</span><span lang="uk">Виїзд додому</span><span lang="gag">Evä gelmäk</span><span lang="it">Visite a domicilio</span><span lang="fr">Visites à domicile</span></b><small><span lang="ro">Chișinău și Iași</span><span lang="ru">Кишинёв и Яссы</span><span lang="en">Chișinău and Iași</span><span lang="uk">Кишинів і Ясси</span><span lang="gag">Kişinöv hem Iaşi</span><span lang="it">Chișinău e Iași</span><span lang="fr">Chișinău et Iași</span></small></span></li>
 <li><span class="ci"><svg class="i"><use href="#medal"/></svg></span><span><b><span lang="ro">Fost sportiv de performanță</span><span lang="ru">Бывший профессиональный спортсмен</span><span lang="en">Former Elite Athlete</span><span lang="uk">Колишній професійний спортсмен</span><span lang="gag">Eski profesional sportçu</span><span lang="it">Ex atleta di alto livello</span><span lang="fr">Ancien sportif de haut niveau</span></b><small><span lang="ro">Dragon Boat · Canoe Sprint</span><span lang="ru">Драгонбот · Каноэ-спринт</span><span lang="en">Dragon Boat · Canoe Sprint</span><span lang="uk">Драгонбот · Каное-спринт</span><span lang="gag">Dragon Boat · Kanoe Sprint</span><span lang="it">Dragon Boat · Canoa Sprint</span><span lang="fr">Dragon Boat · Canoë Sprint</span></small></span></li>
 </ul>
+</div>
+</div>
+</section>
+
+<section class="band alt course" id="curs" aria-labelledby="curs-t">
+<div class="wrap">
+<div class="card">
+<span class="hic" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2.2"/><path d="M8.5 20.5h7M12 17v3.5"/><path d="M10 8.2v5.6l4.6-2.8z" fill="currentColor"/></svg></span>
+<div>
+<p class="role"><span lang="ro">Curs Online</span><span lang="ru">Онлайн-курс</span><span lang="en">Online Course</span><span lang="uk">Онлайн-курс</span><span lang="gag">Online Kurs</span><span lang="it">Corso Online</span><span lang="fr">Cours en Ligne</span></p>
+<h2 id="curs-t"><span lang="ro">Exerciții Acasă pentru Hernia de Disc Lombară</span><span lang="ru">Упражнения дома при грыже поясничного диска</span><span lang="en">Home Exercises for Lumbar Disc Herniation</span><span lang="uk">Вправи вдома при грижі поперекового диска</span><span lang="gag">Bel Fıtıı İçin Evdä Egzersiţiyalar</span><span lang="it">Esercizi a Casa per l’Ernia del Disco Lombare</span><span lang="fr">Exercices à Domicile pour la Hernie Discale Lombaire</span></h2>
+<p lang="ro">Curs educațional de 50 de zile, plus o săptămână de menținere: 100 de exerciții 3D, explicate pas cu pas, pe baza dovezilor științifice. Disponibil în 7 limbi. Nu înlocuiește consultația medicală.</p>
+<p lang="ru">Образовательный курс на 50 дней и неделя поддержки: 100 упражнений в 3D, пошагово, на основе научных данных. Доступен на 7 языках. Не заменяет консультацию врача.</p>
+<p lang="en">An educational 50-day course plus a maintenance week: 100 exercises in 3D, explained step by step and based on scientific evidence. Available in 7 languages. It does not replace a medical consultation.</p>
+<p lang="uk">Освітній курс на 50 днів і тиждень підтримки: 100 вправ у 3D, покроково, на основі наукових даних. Доступний 7 мовами. Не замінює консультацію лікаря.</p>
+<p lang="gag">50 günnük kurs hem sonuçları korumak için bir hafta: 100 egzersiţiya 3D, adım-adım annadılmış, bilim verilerinä görä. 7 dildä var. Doktor konsultaţiyasının erini tutmêêr.</p>
+<p lang="it">Corso educativo di 50 giorni, più una settimana di mantenimento: 100 esercizi in 3D, spiegati passo dopo passo e basati sulle evidenze scientifiche. Disponibile in 7 lingue. Non sostituisce la visita medica.</p>
+<p lang="fr">Cours éducatif de 50 jours, plus une semaine d’entretien : 100 exercices en 3D, expliqués pas à pas et fondés sur les données scientifiques. Disponible en 7 langues. Ne remplace pas une consultation médicale.</p>
+</div>
+<a class="btn" lang="ro" href="/curs/#ro">Vedeți cursul<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+<a class="btn" lang="ru" href="/curs/#ru">Смотреть курс<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+<a class="btn" lang="en" href="/curs/#en">See the course<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+<a class="btn" lang="uk" href="/curs/#uk">Переглянути курс<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+<a class="btn" lang="gag" href="/curs/#ru">Kursu görün<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+<a class="btn" lang="it" href="/curs/#it">Scopri il corso<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+<a class="btn" lang="fr" href="/curs/#en">Découvrez le cours<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
 </div>
 </div>
 </section>
