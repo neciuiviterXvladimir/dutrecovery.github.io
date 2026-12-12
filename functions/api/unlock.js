@@ -1,6 +1,8 @@
 // DUT RECOVERY THERAPY: /api/unlock (Cloudflare Pages Function).
 // Checks a buyer's personal access key with Polar. While the paid period runs it returns the key that decrypts the course.
-// Polar's public licence-key endpoints need no Polar token; only the course key below is secret.
+// With POLAR_TOKEN set it uses Polar's authenticated licence-key API, whose limits apply per token. Without it, it uses
+// Polar's public licence-key endpoints: Polar limits those per caller address (3 a second, then a 60-second block), and
+// every Cloudflare Worker reaches Polar from one shared address, so at busy times those checks fail with "unavailable".
 //
 // The paid period is enforced here, not only in Polar: it starts at the purchase (the key's creation date) and lasts
 // 6 or 24 months according to the product bought, whatever price was paid (a discount code does not change it).
@@ -8,6 +10,8 @@
 //
 // Settings in Cloudflare: Workers & Pages > (the site's project) > Settings > Variables and Secrets
 //   CONTENT_KEY        (Secret, required) the course key that the build printed; never put it in GitHub
+//   POLAR_TOKEN        (Secret, needed for reliable checks) a Polar organization access token with only the scopes
+//                      license_keys:read and license_keys:write (Polar > Settings > Developers > New token)
 // Optional; when absent, the live values in LIVE below are used (they are public IDs, shown to buyers by Polar):
 //   POLAR_ORG_ID       Polar > Settings > Organization ID
 //   POLAR_BENEFIT_6M   ID of the "License Keys" benefit of the 6-month product
@@ -83,22 +87,34 @@ export async function handleUnlock(request, env, f = fetch, now = Date.now()) {
   let act = String((b && b.activation_id) || "").trim();
   if (!/^[A-Za-z0-9-]{8,64}$/.test(act)) act = "";
   const base = String(env.POLAR_API || POLAR).replace(/\/+$/, "");
-  const polar = async (path, body) => {
+  const tok = String(env.POLAR_TOKEN || "").trim();
+  const url = tok ? `${base}/v1/license-keys/` : `${base}/v1/customer-portal/license-keys/`;
+  const headers = { "content-type": "application/json", accept: "application/json" };
+  if (tok) headers.authorization = `Bearer ${tok}`;
+  const once = async (path, body) => {
     try {
-      const r = await f(`${base}/v1/customer-portal/license-keys/${path}`, {
-        method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(body),
-      });
+      const r = await f(url + path, { method: "POST", headers, body: JSON.stringify(body) });
       let j = null;
       try { j = await r.json(); } catch { /* 204 has no body */ }
       return { s: r.status, b: j };
     } catch { return { s: 0, b: null }; }
   };
+  // Polar busy (429) or unreachable: one more try after a short pause
+  const polar = async (path, body) => {
+    const r = await once(path, body);
+    if (r.s !== 0 && r.s !== 429) return r;
+    await new Promise((done) => setTimeout(done, 700));
+    return once(path, body);
+  };
   const down = (s) => s === 0 || s === 429 || s >= 500;
+  // a token that Polar refuses (wrong, expired or without the licence-key scopes) is a setup problem, not the buyer's
+  const badToken = (r) => Boolean(tok) && (r.s === 401 || (r.s === 403 && /scope|token/i.test(JSON.stringify(r.b || ""))));
 
   // "Remove this device": frees one of the key's 2 places
   if (b.action === "deactivate") {
     if (!act) return reply({ error: "invalid" }, 400);
     const r = await polar("deactivate", { key, organization_id: org, activation_id: act });
+    if (badToken(r)) return reply({ error: "setup" }, 500);
     if (r.s === 204 || r.s === 200 || r.s === 404) return reply({ ok: true });
     return reply({ error: "unavailable" }, 503);
   }
@@ -110,6 +126,7 @@ export async function handleUnlock(request, env, f = fetch, now = Date.now()) {
   if (fresh) { // first time on this device: take one of the key's places
     const label = String(b.device || "").replace(/[^\w .·()/-]/g, "").slice(0, 60) || "Browser";
     const a = await polar("activate", { key, organization_id: org, label });
+    if (badToken(a)) return reply({ error: "setup" }, 500);
     if (a.s === 200 || a.s === 201) {
       act = a.b && a.b.id ? String(a.b.id) : "";
       if (!act) return reply({ error: "unavailable" }, 503);
@@ -122,6 +139,7 @@ export async function handleUnlock(request, env, f = fetch, now = Date.now()) {
       if (why === "invalid") return reply({ error: "invalid" }, 404);
       // refused: ask for the key's state, so that an ended period is reported before a full device list
       const v = await polar("validate", { key, organization_id: org });
+      if (badToken(v)) return reply({ error: "setup" }, 500);
       if (v.s === 200 && v.b) {
         const st = v.b.status;
         if (st && st !== "granted") return reply({ error: st === "revoked" ? "revoked" : "disabled" }, 403);
@@ -133,16 +151,18 @@ export async function handleUnlock(request, env, f = fetch, now = Date.now()) {
     }
   }
 
+  // a key that does not open the course must not keep the device place it has just taken
+  const release = async () => { if (fresh && act) await polar("deactivate", { key, organization_id: org, activation_id: act }); };
   const v = await polar("validate", act ? { key, organization_id: org, activation_id: act } : { key, organization_id: org });
-  if (down(v.s)) return reply({ error: "unavailable" }, 503);
+  if (badToken(v)) { await release(); return reply({ error: "setup" }, 500); }
+  if (down(v.s)) { await release(); return reply({ error: "unavailable" }, 503); }
   if (v.s !== 200) {
     const why = reason(v.s, v.b);
     if (!fresh && (why === "invalid" || !why)) return reply({ error: "device_removed" }, 404);
+    await release();
     return reply({ error: why || "invalid" }, v.s === 404 ? 404 : 403);
   }
   const lk = v.b || {};
-  // a refused key must not keep the device place it has just taken
-  const release = async () => { if (fresh && act) await polar("deactivate", { key, organization_id: org, activation_id: act }); };
   if (lk.status && lk.status !== "granted") { await release(); return reply({ error: lk.status === "revoked" ? "revoked" : "disabled" }, 403); }
   const p = period(lk, plan);
   if (p.error) { await release(); return reply({ error: p.error }, p.error === "setup" ? 500 : 403); }
