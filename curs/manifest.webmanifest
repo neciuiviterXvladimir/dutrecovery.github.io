@@ -1,0 +1,32 @@
+{
+ "id": "/curs/",
+ "name": "DUT RECOVERY THERAPY",
+ "short_name": "DUT Recovery",
+ "description": "50-day home exercise course with 100 exercises in 7 languages.",
+ "lang": "en",
+ "start_url": "/curs/",
+ "scope": "/curs/",
+ "display": "standalone",
+ "background_color": "#ffffff",
+ "theme_color": "#0e2a5e",
+ "icons": [
+  {
+   "src": "pub/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "pub/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "pub/icon-mask-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

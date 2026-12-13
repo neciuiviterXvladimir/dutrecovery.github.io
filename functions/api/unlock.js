@@ -19,6 +19,10 @@
 //                      (several IDs, e.g. sandbox and live, can be separated by commas; a blank value, or one ID
 //                      given to both plans, keeps the course closed until it is corrected)
 //   POLAR_API          https://sandbox-api.polar.sh while testing in the Polar sandbox
+// Binding (optional): DB, the D1 database dut-sync. With it, a key that opens the course also returns the buyer's sync
+//   token and key, used by /api/sync (see sync.js) when the buyer switches sync on in the course.
+
+import { syncFor } from "./sync.js";
 
 const POLAR = "https://api.polar.sh";
 // DUT RECOVERY THERAPY on Polar: the organization and the "License Keys" benefits of the two products
@@ -123,6 +127,7 @@ export async function handleUnlock(request, env, f = fetch, now = Date.now()) {
   if (!plan) return reply({ error: "setup" }, 500); // without both plans the course never opens
 
   const fresh = !act;
+  let lk = null; // the key as Polar describes it
   if (fresh) { // first time on this device: take one of the key's places
     const label = String(b.device || "").replace(/[^\w .·()/-]/g, "").slice(0, 60) || "Browser";
     const a = await polar("activate", { key, organization_id: org, label });
@@ -130,6 +135,9 @@ export async function handleUnlock(request, env, f = fetch, now = Date.now()) {
     if (a.s === 200 || a.s === 201) {
       act = a.b && a.b.id ? String(a.b.id) : "";
       if (!act) return reply({ error: "unavailable" }, 503);
+      // Polar's answer to the activation already describes the key: one call to Polar instead of two
+      const k = a.b.license_key;
+      if (k && typeof k === "object" && k.benefit_id && (k.created_at || k.expires_at)) lk = k;
     } else if (a.s === 403 && /not support activations/i.test(detail(a.b))) {
       act = ""; // a key without a device limit: validate it as it is
     } else if (down(a.s)) {
@@ -153,21 +161,27 @@ export async function handleUnlock(request, env, f = fetch, now = Date.now()) {
 
   // a key that does not open the course must not keep the device place it has just taken
   const release = async () => { if (fresh && act) await polar("deactivate", { key, organization_id: org, activation_id: act }); };
-  const v = await polar("validate", act ? { key, organization_id: org, activation_id: act } : { key, organization_id: org });
-  if (badToken(v)) { await release(); return reply({ error: "setup" }, 500); }
-  if (down(v.s)) { await release(); return reply({ error: "unavailable" }, 503); }
-  if (v.s !== 200) {
-    const why = reason(v.s, v.b);
-    if (!fresh && (why === "invalid" || !why)) return reply({ error: "device_removed" }, 404);
-    await release();
-    return reply({ error: why || "invalid" }, v.s === 404 ? 404 : 403);
+  if (!lk) {
+    const v = await polar("validate", act ? { key, organization_id: org, activation_id: act } : { key, organization_id: org });
+    if (badToken(v)) { await release(); return reply({ error: "setup" }, 500); }
+    if (down(v.s)) { await release(); return reply({ error: "unavailable" }, 503); }
+    if (v.s !== 200) {
+      const why = reason(v.s, v.b);
+      if (!fresh && (why === "invalid" || !why)) return reply({ error: "device_removed" }, 404);
+      await release();
+      return reply({ error: why || "invalid" }, v.s === 404 ? 404 : 403);
+    }
+    lk = v.b || {};
   }
-  const lk = v.b || {};
   if (lk.status && lk.status !== "granted") { await release(); return reply({ error: lk.status === "revoked" ? "revoked" : "disabled" }, 403); }
   const p = period(lk, plan);
   if (p.error) { await release(); return reply({ error: p.error }, p.error === "setup" ? 500 : 403); }
   if (p.end <= now) { await release(); return reply({ error: "expired", until: p.until }, 403); }
-  return reply({ ok: true, activation_id: act || null, until: p.until, plan: p.months, who: mask(lk.customer && lk.customer.email), hint: lk.display_key || null, ck });
+  // sync between the buyer's devices: one copy per Polar customer (one e-mail address), whichever of their keys is used
+  const buyer = lk.customer_id || (lk.customer && lk.customer.id) || (lk.id ? "lk:" + lk.id : "");
+  const sync = await syncFor(env, buyer ? String(buyer) : "", p.end, now);
+  return reply({ ok: true, activation_id: act || null, until: p.until, plan: p.months, who: mask(lk.customer && lk.customer.email), hint: lk.display_key || null, ck,
+    ...(sync ? { sy: sync.sy, sk: sync.sk } : {}) });
 }
 
 export const onRequestPost = ({ request, env }) => handleUnlock(request, env);
