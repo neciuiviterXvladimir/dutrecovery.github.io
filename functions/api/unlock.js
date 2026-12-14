@@ -114,7 +114,7 @@ export async function handleUnlock(request, env, f = fetch, now = Date.now()) {
   // a token that Polar refuses (wrong, expired or without the licence-key scopes) is a setup problem, not the buyer's
   const badToken = (r) => Boolean(tok) && (r.s === 401 || (r.s === 403 && /scope|token/i.test(JSON.stringify(r.b || ""))));
 
-  // "Remove this device": frees one of the key's 2 places
+  // "Remove this device": frees one of the key's device places (3 per key)
   if (b.action === "deactivate") {
     if (!act) return reply({ error: "invalid" }, 400);
     const r = await polar("deactivate", { key, organization_id: org, activation_id: act });
